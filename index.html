@@ -8,14 +8,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="김신일 ♥ 한기윤 결혼합니다.">
 <meta property="og:description" content="2026년 12월 12일 토요일 오후 2시 · 송도센트럴파크호텔 7층 워터폴 웨딩홀">
-<meta property="og:image" content="https://wookyukang.github.io/wedding-1212/og.jpg">
+<meta property="og:image" content="https://shinil-kiyoon.github.io/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="김신일 · 한기윤 웨딩 사진">
-<meta property="og:url" content="https://wookyukang.github.io/wedding-1212/">
+<meta property="og:url" content="https://shinil-kiyoon.github.io/">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://wookyukang.github.io/wedding-1212/og.jpg">
+<meta name="twitter:image" content="https://shinil-kiyoon.github.io/og.jpg">
 <style>
   :root {
     --bg: #ffffff;
@@ -555,9 +555,46 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+
+  /* BGM Toggle */
+  .bgm-btn {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    right: 14px;
+    z-index: 60;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10);
+    font-size: 18px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bgm-btn:active { transform: scale(0.92); }
+  .bgm-btn.playing { border-color: rgba(74, 126, 187, 0.38); }
+
+  @media (prefers-color-scheme: dark) {
+    .bgm-btn {
+      background: rgba(40, 40, 40, 0.82);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+  }
 </style>
 </head>
 <body>
+<audio id="bgmAudio" src="bgm.mp3" loop preload="auto"></audio>
+<button class="bgm-btn" id="bgmBtn" type="button" aria-label="배경음악 켜기" aria-pressed="false">🔇</button>
+
 <div class="page-shell">
 
   <!-- Hero -->
@@ -869,6 +906,60 @@
   document.querySelectorAll('.acc-trigger').forEach((btn) => {
     btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
   });
+
+  /* 배경음악 */
+  (function () {
+    const audio = document.getElementById('bgmAudio');
+    const btn = document.getElementById('bgmBtn');
+    if (!audio || !btn) return;
+    audio.volume = 0.6;
+    let userPaused = false;
+
+    function render() {
+      const on = !audio.paused;
+      btn.textContent = on ? '🔊' : '🔇';
+      btn.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기');
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('playing', on);
+    }
+
+    function play() {
+      if (userPaused) return;
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    }
+
+    audio.addEventListener('play', render);
+    audio.addEventListener('pause', render);
+    render();
+
+    // 모바일 브라우저 자동재생 제한: 첫 터치·클릭·스크롤에서 재생 시도
+    const gestures = ['touchstart', 'touchend', 'click', 'keydown', 'wheel', 'scroll'];
+    function firstGesture() {
+      play();
+      gestures.forEach(function (ev) { window.removeEventListener(ev, firstGesture); });
+    }
+    gestures.forEach(function (ev) {
+      window.addEventListener(ev, firstGesture, { passive: true });
+    });
+
+    // 다른 앱에 다녀와 다시 보일 때도 이어서 재생 시도
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) play();
+    });
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (audio.paused) {
+        userPaused = false;
+        play();
+      } else {
+        userPaused = true;
+        audio.pause();
+      }
+      render();
+    });
+  })();
 </script>
 </body>
 </html>
